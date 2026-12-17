@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020618">
+  <title>Testnet Faucet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #020618;
+      --panel: #080f25;
+      --panel2: #0b1530;
+      --border: #1b2b49;
+      --text: #e8eefb;
+      --muted: #91a1bd;
+      --blue: #1e7cd5;
+      --blue-hover: #328fe8;
+      --success: #45c78a;
+      --danger: #ff7777;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 36px 18px;
+      background: radial-gradient(ellipse at 50% 0%, #102044 0%, var(--bg) 55%);
+      color: var(--text); font-family: Oxanium, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 560px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:28px; }
+    .brand { font-size: 15px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; }
+    .brand span { color: var(--blue-hover); }
+    .network-tag { color:var(--muted); font:11px "JetBrains Mono",monospace; border:1px solid var(--border); border-radius:20px; padding:7px 10px; }
+    .card { background:linear-gradient(160deg, rgba(11,21,48,.98), rgba(5,12,29,.98)); border:1px solid var(--border); border-radius:16px; padding:28px; box-shadow:0 24px 80px #0006; }
+    h1 { margin:0 0 8px; font-size:30px; font-weight:600; letter-spacing:.01em; }
+    .intro { margin:0 0 26px; color:var(--muted); font-size:14px; line-height:1.6; }
+    .wallet-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px; margin-bottom:24px; border:1px solid var(--border); border-radius:10px; background:#050b1c; }
+    .wallet-info { min-width:0; }
+    .wallet-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .wallet-actions button { font-size:12px; padding:10px 12px; }
+    .private-key-panel { display:none; margin:-8px 0 24px; padding:14px; border:1px solid var(--border); border-radius:10px; background:#050b1c; }
+    .private-key-panel.show { display:block; }
+    .private-key-panel p { margin:0 0 12px; color:var(--muted); font-size:12px; line-height:1.5; }
+    .private-key-actions { display:flex; gap:8px; margin-top:10px; }
+    .private-key-actions button { flex:1; }
+    .wallet-label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.1em; margin-bottom:5px; }
+    .wallet-address { font:12px "JetBrains Mono",monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    button, select, input { font:inherit; }
+    button { border:0; border-radius:8px; padding:11px 16px; color:white; background:var(--blue); font-weight:600; cursor:pointer; transition:background .15s, opacity .15s; white-space:nowrap; }
+    button:hover:not(:disabled) { background:var(--blue-hover); }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    button.secondary { background:#142342; border:1px solid #294064; }
+    button.secondary:hover:not(:disabled) { background:#1b3156; }
+    .field { margin:0 0 18px; }
+    label { display:block; margin-bottom:8px; color:#c4d0e5; font-size:13px; font-weight:600; }
+    select, input { width:100%; color:var(--text); background:#050b1c; border:1px solid #263957; border-radius:8px; padding:13px 12px; outline:none; }
+    select:focus, input:focus { border-color:var(--blue); box-shadow:0 0 0 2px #1e7cd522; }
+    select:disabled { opacity:.55; }
+    .amount-wrap { position:relative; }
+    .amount-wrap input { padding-right:100px; font:14px "JetBrains Mono",monospace; }
+    .symbol { position:absolute; right:13px; top:50%; transform:translateY(-50%); color:var(--muted); font:12px "JetBrains Mono",monospace; pointer-events:none; }
+    .token-meta { color:var(--muted); font:11px "JetBrains Mono",monospace; margin-top:7px; min-height:14px; }
+    .add-token-btn { width:100%; margin-top:10px; }
+    .mint-btn { width:100%; margin-top:4px; padding:14px; font-size:15px; }
+    .status { display:none; margin-top:18px; padding:13px; border-radius:9px; background:#0b1930; border:1px solid var(--border); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+    .status.show { display:block; }
+    .status.error { border-color:#63333b; color:#ffaaaa; }
+    .status.success { border-color:#245c48; color:#a4f0c9; }
+    .status a { color:#78baff; text-decoration:none; }
+    .status a:hover { text-decoration:underline; }
+    .foot { color:#687994; font-size:11px; line-height:1.6; text-align:center; margin-top:18px; }
+    @media(max-width:520px) {
+      body { padding:20px 12px; align-items:flex-start; }
+      .card { padding:21px 17px; }
+      h1 { font-size:26px; }
+      header { margin-bottom:20px; }
+      .wallet-row { align-items:flex-start; flex-direction:column; }
+      .wallet-row button { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand"><span>SwiftCash DEX</span> Testnet</div>
+      <div class="network-tag">PUBLIC FAUCET</div>
+    </header>
+
+    <section class="card">
+      <h1>Test Token Faucet</h1>
+      <p class="intro">Get free test tokens to explore the decentralized order book exchange. These tokens have no real-world value.</p>
+
+      <div class="wallet-row">
+        <div class="wallet-info">
+          <div class="wallet-label">Wallet</div>
+          <div class="wallet-address" id="walletAddress">Not connected</div>
+        </div>
+        <div class="wallet-actions">
+          <button id="connectBtn" type="button">Connect MetaMask</button>
+          <button class="secondary" id="privateKeyToggleBtn" type="button">Use Private Key</button>
+          <button class="secondary" id="disconnectBtn" type="button" hidden>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="private-key-panel" id="privateKeyPanel">
+        <p>Use a testnet-only wallet. Your private key stays in this browser session and is never sent to a server or saved. Never enter a wallet containing real funds.</p>
+        <label for="privateKeyInput">Private key</label>
+        <input id="privateKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste testnet wallet private key">
+        <div class="private-key-actions">
+          <button id="privateKeyConnectBtn" type="button">Connect</button>
+          <button class="secondary" id="privateKeyCancelBtn" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="networkSelect">Network</label>
+        <select id="networkSelect">
+          <option value="">Select a network</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="tokenSelect">Token</label>
+        <select id="tokenSelect" disabled>
+          <option value="">Select a token</option>
+        </select>
+        <div class="token-meta" id="tokenMeta"></div>
+        <button class="secondary add-token-btn" id="addTokenBtn" type="button" disabled>
+          Add to MetaMask
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="amountInput">Amount</label>
+        <div class="amount-wrap">
+          <input id="amountInput" type="number" min="0" step="any" value="10" inputmode="decimal" placeholder="Enter amount">
+          <span class="symbol" id="amountSymbol">Tokens</span>
+        </div>
+      </div>
+
+      <button class="mint-btn" id="mintBtn" type="button" disabled>Get Test Tokens</button>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </section>
+
+    <div class="foot">Testnet assets only. Do not send real funds to these contracts.</div>
+  </main>
+
+  <!-- ethers.js is loaded from a CDN; the faucet itself is a single HTML file. -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+  <script>
+    // Add or remove networks and token contract addresses here.
+    // Token name, symbol and decimals are read from each contract automatically.
+    const SETTINGS = {
+      networks: [
+        {
+          name: "BNB Testnet",
+          chainId: 97,
+          rpcUrl: "https://data-seed-prebsc-1-s1.bnbchain.org:8545",
+          explorer: "https://testnet.bscscan.com",
+          tokens: [
+                    '0x146F7c818A321515cE098B010535365646f4a323',
+                    '0x6EE7bdeC8E5435B40c3B8522D24f845F16478003',
+                    '0x8736e66560c24acda63300393c5bc0a822a6f9b7',
+                  ]
+        },
+        {
+          name: "LitVM Testnet",
+          chainId: 4441,
+          rpcUrl: "https://rpc.testnet.liteforge.zeeve.net/",
+          explorer: "https://explorer.testnet.liteforge.zeeve.net",
+          tokens: [
+                    '0x20EBf70D0741155Fb6C0f86E7C2Cc8a5039E4a81',
+                    '0xA5AadE675a864bE3E491592bF0003c6D4EC3694e',
+                    '0xa59e70cd1436c52b621D280Bf696C99B362cF364',
+                    '0xA69Be7A838e81d1343C710171DF6Ef3A863842AD',
+                  ]
+        },
+        {
+          name: "Polygon Testnet",
+          chainId: 80002,
+          rpcUrl: "https://polygon-amoy-bor-rpc.publicnode.com",
+          explorer: "https://amoy.polygonscan.com",
+          tokens: [
+                    '0x07c965f9d0e2c0023700c8040946ef1824e5dd10',
+                    '0xaac8b26c0c393213082f31fb883def9e78b99e2e',
+                    '0x10feba481605a12a7e66064e9abf32fc8afeb82d',
+                  ]
+        }
+      ]
+    };
+
+    const TOKEN_ABI = [
+      "function name() view returns (string)",
+      "function symbol() view returns (string)",
+      "function decimals() view returns (uint8)",
+      "function mint(address to, uint256 amount)"
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    let account = null;
+    let privateKeyWallet = null;
+    let walletMode = null;
+    let selectedToken = null;
+    let selectedNetwork = null;
+    let tokenMetadata = new Map();
+
+    function setStatus(message, type = "") {
+      const el = $("status");
+      el.className = "status show" + (type ? " " + type : "");
+      el.innerHTML = message;
+    }
+    function clearStatus() {
+      $("status").className = "status";
+      $("status").textContent = "";
+    }
+    function shortAddress(address) {
+      return address ? address.slice(0, 6) + "..." + address.slice(-4) : "";
+    }
+    function validAddress(address) {
+      return window.ethers && ethers.isAddress(address);
+    }
+    function getReadProvider(network) {
+      return new ethers.JsonRpcProvider(network.rpcUrl, Number(network.chainId));
+    }
+
+    function populateNetworks() {
+      const select = $("networkSelect");
+      SETTINGS.networks.forEach((network, index) => {
+        const option = document.createElement("option");
+        option.value = String(index);
+        option.textContent = network.name;
+        select.appendChild(option);
+      });
+    }
+
+    async function connectWallet() {
+      clearStatus();
+      if (!window.ethereum) {
+        setStatus('MetaMask was not detected. Please install <a href="https://metamask.io/" target="_blank" rel="noopener">MetaMask</a> and try again.', "error");
+        return;
+      }
+      try {
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        account = accounts[0] || null;
+        privateKeyWallet = null;
+        walletMode = account ? "metamask" : null;
+        updateWallet();
+        updateMintButton();
+      } catch (error) {
+        setStatus(error.message || "Wallet connection was cancelled.", "error");
+      }
+    }
+
+    function updateWallet() {
+      $("walletAddress").textContent = account ? account : "Not connected";
+      $("connectBtn").hidden = !!account;
+      $("privateKeyToggleBtn").hidden = !!account;
+      $("disconnectBtn").hidden = !account;
+      if (account) $("privateKeyPanel").classList.remove("show");
+    }
+
+    function disconnectWallet() {
+      account = null;
+      privateKeyWallet = null;
+      walletMode = null;
+      $("privateKeyInput").value = "";
+      updateWallet();
+      updateMintButton();
+    }
+
+    async function connectWithPrivateKey() {
+      clearStatus();
+      const key = $("privateKeyInput").value.trim();
+      if (!key) {
+        setStatus("Paste a private key to connect.", "error");
+        return;
+      }
+      try {
+        if (!window.ethers) throw new Error("The ethers.js library has not loaded.");
+        const wallet = new ethers.Wallet(key);
+        privateKeyWallet = wallet;
+        account = wallet.address;
+        walletMode = "privateKey";
+        $("privateKeyInput").value = "";
+        $("privateKeyPanel").classList.remove("show");
+        updateWallet();
+        updateMintButton();
+        setStatus("Connected with private key. The key is held only in page memory; disconnect or close this page to clear the session. Use a testnet-only wallet.", "success");
+      } catch (error) {
+        privateKeyWallet = null;
+        account = null;
+        walletMode = null;
+        updateWallet();
+        updateMintButton();
+        setStatus("Invalid private key. Please check it and try again.", "error");
+      }
+    }
+
+    async function loadTokens(networkIndex) {
+      selectedNetwork = SETTINGS.networks[networkIndex] || null;
+      selectedToken = null;
+      tokenMetadata.clear();
+      $("tokenSelect").innerHTML = '<option value="">Loading tokens...</option>';
+      $("tokenSelect").disabled = true;
+      $("tokenMeta").textContent = "";
+      $("amountSymbol").textContent = "Tokens";
+      clearStatus();
+
+      if (!selectedNetwork) {
+        $("tokenSelect").innerHTML = '<option value="">Select a token</option>';
+        updateMintButton();
+        return;
+      }
+      if (!window.ethers) {
+        $("tokenSelect").innerHTML = '<option value="">Unable to load ethers.js</option>';
+        setStatus("The ethers.js library could not be loaded. Check your internet connection and reload the page.", "error");
+        return;
+      }
+      if (!selectedNetwork.rpcUrl || selectedNetwork.rpcUrl.includes("REPLACE") ||
+          !selectedNetwork.chainId || !Number.isInteger(Number(selectedNetwork.chainId))) {
+        $("tokenSelect").innerHTML = '<option value="">Network settings incomplete</option>';
+        setStatus("Please configure this network's chainId and rpcUrl in SETTINGS.", "error");
+        return;
+      }
+      if (!selectedNetwork.tokens.length) {
+        $("tokenSelect").innerHTML = '<option value="">No tokens configured</option>';
+        updateMintButton();
+        return;
+      }
+
+      const provider = getReadProvider(selectedNetwork);
+      const options = [];
+      for (const address of selectedNetwork.tokens) {
+        if (!validAddress(address)) {
+          console.warn("Skipping invalid token address:", address);
+          continue;
+        }
+        try {
+          const contract = new ethers.Contract(address, TOKEN_ABI, provider);
+          const [name, symbol, decimals] = await Promise.all([
+            contract.name(), contract.symbol(), contract.decimals()
+          ]);
+          const meta = { address, name, symbol, decimals: Number(decimals) };
+          tokenMetadata.set(address.toLowerCase(), meta);
+          options.push(meta);
+        } catch (error) {
+          console.warn("Could not read token metadata:", address, error);
+        }
+      }
+
+      $("tokenSelect").innerHTML = "";
+      if (!options.length) {
+        $("tokenSelect").innerHTML = '<option value="">No readable tokens found</option>';
+      } else {
+        $("tokenSelect").appendChild(new Option("Select a token", ""));
+        options.forEach((token) => {
+          const option = new Option(`${token.name} (${token.symbol})`, token.address);
+          $("tokenSelect").appendChild(option);
+        });
+        $("tokenSelect").disabled = false;
+      }
+      updateMintButton();
+    }
+
+    function onTokenChange() {
+      selectedToken = tokenMetadata.get($("tokenSelect").value.toLowerCase()) || null;
+      $("amountSymbol").textContent = selectedToken ? selectedToken.symbol : "Tokens";
+      $("tokenMeta").textContent = selectedToken
+        ? `${selectedToken.name} · ${selectedToken.decimals} decimals · ${shortAddress(selectedToken.address)}`
+        : "";
+      updateMintButton();
+    }
+
+    function updateMintButton() {
+      const canUseToken = !!(account && selectedNetwork && selectedToken);
+      $("mintBtn").disabled = !canUseToken;
+      $("addTokenBtn").disabled = !(canUseToken && walletMode === "metamask" && !!window.ethereum);
+    }
+
+    async function addTokenToMetaMask() {
+      clearStatus();
+      if (!account || !selectedNetwork || !selectedToken || walletMode !== "metamask" || !window.ethereum) return;
+
+      const button = $("addTokenBtn");
+      button.disabled = true;
+      button.textContent = "Opening MetaMask...";
+
+      try {
+        // MetaMask adds the token to the currently selected network.
+        await ensureCorrectNetwork(selectedNetwork);
+
+        const added = await window.ethereum.request({
+          method: "wallet_watchAsset",
+          params: {
+            type: "ERC20",
+            options: {
+              address: selectedToken.address,
+              symbol: selectedToken.symbol,
+              decimals: selectedToken.decimals
+            }
+          }
+        });
+
+        if (added) {
+          setStatus(`${selectedToken.symbol} was added to MetaMask.`, "success");
+        } else {
+          setStatus("The token was not added to MetaMask.");
+        }
+      } catch (error) {
+        console.error(error);
+        const message = error.shortMessage || error.message || "Could not add the token to MetaMask.";
+        setStatus(message, "error");
+      } finally {
+        button.textContent = "Add to MetaMask";
+        updateMintButton();
+      }
+    }
+
+    async function ensureCorrectNetwork(network) {
+      const targetChainId = "0x" + BigInt(network.chainId).toString(16);
+      const currentChainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (currentChainId.toLowerCase() === targetChainId.toLowerCase()) return;
+
+      try {
+        await window.ethereum.request({
+          method: "wallet_switchEthereumChain",
+          params: [{ chainId: targetChainId }]
+        });
+      } catch (error) {
+        if (error.code !== 4902) throw error;
+        await window.ethereum.request({
+          method: "wallet_addEthereumChain",
+          params: [{
+            chainId: targetChainId,
+            chainName: network.name,
+            rpcUrls: [network.rpcUrl],
+            blockExplorerUrls: network.explorer && !network.explorer.includes("REPLACE") ? [network.explorer] : []
+          }]
+        });
+      }
+    }
+
+    async function mintTokens() {
+      clearStatus();
+      if (!account || !selectedNetwork || !selectedToken) return;
+
+      const amountText = $("amountInput").value.trim();
+      if (!amountText || !Number.isFinite(Number(amountText)) || Number(amountText) <= 0) {
+        setStatus("Enter an amount greater than zero.", "error");
+        return;
+      }
+
+      let rawAmount;
+      try {
+        rawAmount = ethers.parseUnits(amountText, selectedToken.decimals);
+      } catch {
+        setStatus(`Enter a valid amount with no more than ${selectedToken.decimals} decimal places.`, "error");
+        return;
+      }
+      if (rawAmount <= 0n) {
+        setStatus("Enter an amount greater than zero.", "error");
+        return;
+      }
+
+      const button = $("mintBtn");
+      button.disabled = true;
+      button.textContent = "Preparing transaction...";
+      try {
+        let signer;
+        if (walletMode === "privateKey" && privateKeyWallet) {
+          signer = privateKeyWallet.connect(getReadProvider(selectedNetwork));
+        } else if (walletMode === "metamask" && window.ethereum) {
+          await ensureCorrectNetwork(selectedNetwork);
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          account = accounts[0] || null;
+          if (!account) throw new Error("Wallet disconnected. Please reconnect your wallet.");
+          updateWallet();
+          const browserProvider = new ethers.BrowserProvider(window.ethereum);
+          signer = await browserProvider.getSigner();
+        } else {
+          throw new Error("Please connect a wallet first.");
+        }
+        const contract = new ethers.Contract(selectedToken.address, TOKEN_ABI, signer);
+
+        button.textContent = "Confirm in wallet...";
+        const tx = await contract.mint(account, rawAmount);
+        const txUrl = selectedNetwork.explorer && !selectedNetwork.explorer.includes("REPLACE")
+          ? selectedNetwork.explorer.replace(/\/+$/, "") + "/tx/" + tx.hash
+          : "";
+        setStatus(`Transaction submitted.<br><span style="font-family:'JetBrains Mono',monospace;font-size:11px">${tx.hash}</span><br>Waiting for confirmation...${txUrl ? `<br><a href="${txUrl}" target="_blank" rel="noopener">View on block explorer</a>` : ""}`);
+        button.textContent = "Waiting for confirmation...";
+
+        const receipt = await tx.wait();
+        if (receipt.status === 1) {
+          setStatus(`Successfully minted ${ethers.formatUnits(rawAmount, selectedToken.decimals)} ${selectedToken.symbol}.<br><span style="font-family:'JetBrains Mono',monospace;font-size:11px">${tx.hash}</span>${txUrl ? `<br><a href="${txUrl}" target="_blank" rel="noopener">View transaction on block explorer</a>` : ""}`, "success");
+        } else {
+          throw new Error("The transaction was not successful.");
+        }
+      } catch (error) {
+        console.error(error);
+        const message = error.shortMessage || error.reason || error.message || "Transaction failed.";
+        setStatus(message, "error");
+      } finally {
+        button.textContent = "Get Test Tokens";
+        updateMintButton();
+      }
+    }
+
+    $("connectBtn").addEventListener("click", connectWallet);
+    $("privateKeyToggleBtn").addEventListener("click", () => {
+      $("privateKeyPanel").classList.toggle("show");
+      if ($("privateKeyPanel").classList.contains("show")) $("privateKeyInput").focus();
+    });
+    $("privateKeyConnectBtn").addEventListener("click", connectWithPrivateKey);
+    $("disconnectBtn").addEventListener("click", () => {
+      disconnectWallet();
+      setStatus("Wallet disconnected from this faucet session.");
+    });
+    $("privateKeyInput").addEventListener("keydown", (event) => {
+      if (event.key === "Enter") connectWithPrivateKey();
+    });
+    $("privateKeyCancelBtn").addEventListener("click", () => {
+      $("privateKeyInput").value = "";
+      $("privateKeyPanel").classList.remove("show");
+    });
+    $("networkSelect").addEventListener("change", (event) => {
+      const value = event.target.value;
+      if (value === "") {
+        selectedNetwork = null;
+        selectedToken = null;
+        $("tokenSelect").innerHTML = '<option value="">Select a token</option>';
+        $("tokenSelect").disabled = true;
+        $("tokenMeta").textContent = "";
+        clearStatus();
+        updateMintButton();
+      } else {
+        loadTokens(Number(value));
+      }
+    });
+    $("tokenSelect").addEventListener("change", onTokenChange);
+    $("mintBtn").addEventListener("click", mintTokens);
+    $("addTokenBtn").addEventListener("click", addTokenToMetaMask);
+
+    if (window.ethereum) {
+      window.ethereum.on("accountsChanged", (accounts) => {
+        if (walletMode !== "metamask") return;
+        account = accounts[0] || null;
+        if (!account) walletMode = null;
+        updateWallet();
+        updateMintButton();
+      });
+    }
+    populateNetworks();
+    updateWallet();
+  </script>
+</body>
+</html>
